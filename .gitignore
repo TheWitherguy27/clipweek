@@ -11,3 +11,4 @@ clipper/.install-*.log
 clipper/.env
 clips/
 __pycache__/
+.env.production

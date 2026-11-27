@@ -128,7 +128,7 @@ begin
     nullif(left(trim(coalesce(payload->>'handle', '')), 120), ''),
     nullif(left(trim(coalesce(payload->>'notes', '')), 4000), ''),
     coalesce(payload->>'plan', 'growth'),
-    coalesce(array(select jsonb_array_elements_text(payload->'platforms') x where x in ('tiktok', 'reels', 'shorts')), '{}'),
+    coalesce(array(select t.x from jsonb_array_elements_text(coalesce(payload->'platforms', '[]'::jsonb)) as t(x) where t.x in ('tiktok', 'reels', 'shorts')), '{}'),
     coalesce(payload->>'caption_style', 'bold'),
     coalesce(payload->>'clip_length', 'auto')
   ) returning * into o;
