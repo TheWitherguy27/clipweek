@@ -1,0 +1,6 @@
+faster-whisper>=1.0
+yt-dlp
+pillow
+numpy
+supabase>=2
+anthropic
