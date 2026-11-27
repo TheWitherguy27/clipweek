@@ -104,7 +104,7 @@ export function Contact() {
       <main className="wrap fade-in" style={{ paddingTop: 32, paddingBottom: 96, display: 'flex', flexWrap: 'wrap', gap: 40, alignItems: 'flex-start' }}>
         <div className="stack" style={{ flex: '1 1 320px', gap: 14 }}>
           <div className="eyebrow">Contact</div>
-          <h1 className="display" style={{ fontSize: 'clamp(36px, 4.5vw, 56px)' }}>Talk to a human</h1>
+          <h1 className="display" style={{ fontSize: 'clamp(36px, 4.5vw, 56px)' }}>Talk to us</h1>
           <p className="lead">Questions about plans, a custom volume, or an order? Send a message — we reply by email, usually within a working day.</p>
           <ul className="check-list" style={{ marginTop: 8 }}>
             <li><Icon.Check size={18} />Custom plans for 50+ clips a month</li>
@@ -144,13 +144,13 @@ export function Terms() {
         <h1 className="display" style={{ fontSize: 48 }}>Terms of service</h1>
         <p>Last updated {new Date(2026, 10, 27).toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' })}. These terms are a starting template — have them reviewed for your business and jurisdiction.</p>
         <h2>The service</h2>
-        <p>Clipweek edits long-form recordings you provide into short-form vertical clips. The number of clips, revision rounds and delivery time depend on your plan.</p>
+        <p>Clipweek automatically edits long-form recordings you provide into short-form vertical clips using AI. The number of clips, videos per order and remakes depend on your plan.</p>
         <h2>Your content</h2>
         <p>You keep all rights to the recordings you send and the clips we deliver. You confirm you have the right to share the material with us and to have it edited. We only use your content to deliver your order.</p>
         <h2>Price</h2>
         <p>All plans are currently free of charge. We'll never charge you without asking first. Plan limits apply per calendar month and unused clips don't roll over.</p>
-        <h2>Revisions</h2>
-        <p>Each plan includes the revision rounds listed on the pricing page. Requests must relate to the original brief; brand-new edits count as new clips.</p>
+        <h2>Automatic editing</h2>
+        <p>Clips are selected and edited by software, not reviewed by a person before delivery. Check every clip before you post it. Each plan includes the free remakes listed on the pricing page.</p>
         <h2>Liability</h2>
         <p>We deliver clips with care but can't guarantee views, reach or results on any platform.</p>
         <h2>Contact</h2>

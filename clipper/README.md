@@ -35,7 +35,10 @@ clipper/.venv/bin/python clipper/clipweek_clipper.py worker          # keeps wat
 clipper/.venv/bin/python clipper/clipweek_clipper.py worker --once   # one pass, then exit
 ```
 
-Or let GitHub run it for free every 15 minutes: add `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` (optionally `ANTHROPIC_API_KEY`) as repository **secrets** — `.github/workflows/clipper.yml` does the rest.
-Note: YouTube often blocks downloads from cloud servers, so YouTube links work best with the worker running on your own computer.
+### Always-on on your Mac
+```bash
+bash clipper/install-mac-service.sh
+```
+Installs the worker as a background service (starts at login, restarts if it crashes) in `~/Library/Application Support/Clipweek`. It checks for new orders every 10 seconds, so clips are usually ready within a few minutes — as long as the Mac is on and awake. Logs: `~/Library/Application Support/Clipweek/worker.log`. Uninstall: `bash clipper/install-mac-service.sh --uninstall`.
 
 Fonts: Anton and Montserrat (SIL Open Font License, see `fonts/OFL.txt`).

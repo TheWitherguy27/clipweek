@@ -75,10 +75,10 @@ export const week = [
 
 export const faqs = [
   { q: 'What can I send you?', a: 'Any long-form recording: podcasts, webinars, interviews, livestreams, YouTube videos or Zoom calls. Paste a link from YouTube, Google Drive, Dropbox or Vimeo, or upload the file directly (up to 50 MB — for bigger files, share a link).' },
-  { q: 'How do you choose the moments?', a: 'AI helps us scan long recordings quickly, then a human editor picks the parts that hold attention on their own: strong opinions, stories, useful tips, funny exchanges and lines people will argue about. You can also flag timestamps you definitely want clipped.' },
-  { q: 'How fast will I get my clips?', a: 'Starter within 72 hours, Growth within 48 hours and Pro within 24 hours, counted from when we receive your video.' },
-  { q: 'What if I don’t like a clip?', a: 'Request changes right from your order page. Every plan includes revision rounds, and your editor learns your style as you go.' },
-  { q: 'How do I track my order?', a: 'After you order you get a private tracking link. It shows your order status, and your finished clips appear there to download as soon as they are ready. It is also saved under “My orders” on this device.' },
+  { q: 'Is a person editing my video?', a: 'No — Clipweek is fully automatic. Our AI transcribes your video word by word, scores every possible moment for hooks, energy, questions and clean endings, and cuts the best ones. Pauses and filler words are removed and captions are burned in.' },
+  { q: 'How fast will I get my clips?', a: 'Usually in under 5 minutes. Editing starts within seconds of your order; very long recordings (an hour or more) can take a little longer. Your order page updates by itself, so just keep it open.' },
+  { q: 'What if I don’t like the clips?', a: 'Hit “Remake clips” on your order page and pick another caption style or clip length — new clips are cut automatically, again in minutes. Every plan includes free remakes.' },
+  { q: 'How do I track my order?', a: 'After you order you get a private link to your order page. It shows live progress, and your finished clips appear there to download the moment they are ready. It is also saved under “My orders” on this device.' },
   { q: 'Do you post the clips for me?', a: 'We deliver vertical, ready-to-post files with captions burned in, plus a suggested title and description for each. You or your scheduling tool post them whenever suits you.' },
   { q: 'Is it really free?', a: 'Yes. Every plan is free — no card, no contract and no trial that turns into a bill. Just send a video.' },
 ]

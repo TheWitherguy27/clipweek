@@ -33,6 +33,13 @@ from dataclasses import asdict, dataclass, field
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
+# Load KEY=value lines from a private .env next to this script (used by the Mac background service).
+if (HERE / ".env").exists():
+    for _line in (HERE / ".env").read_text().splitlines():
+        if "=" in _line and not _line.lstrip().startswith("#"):
+            _k, _v = _line.split("=", 1)
+            os.environ.setdefault(_k.strip(), _v.strip())
+
 FONT_BOLD = HERE / "fonts" / "Anton-Regular.ttf"
 FONT_SANS = HERE / "fonts" / "Montserrat.ttf"
 W, H = 1080, 1920
@@ -227,7 +234,9 @@ def short_hook(text: str, max_words=8) -> str:
                 cut = k
                 break
         ws = ws[:cut]
-        while len(ws) > 3 and re.sub(r"\W", "", ws[-1].lower()) in STOP:
+        weak_end = {"the", "a", "an", "and", "or", "but", "because", "to", "of", "in", "on", "at", "for", "with",
+                    "is", "are", "was", "were", "that", "which", "so", "if", "when", "my", "our", "their", "his", "her"}
+        while len(ws) > 3 and re.sub(r"\W", "", ws[-1].lower()) in weak_end:
             ws.pop()
     h = " ".join(ws).rstrip(",;:-")
     return (h[:1].upper() + h[1:]) if h else text[:60]
@@ -562,6 +571,8 @@ def make_clips(src: str, out_dir: Path, n: int, style: str, length: str, model: 
     if not meta["has_audio"]:
         raise RuntimeError("This file has no audio track — nothing to transcribe.")
     log(f"source: {path.name} · {fmt_ts(meta['duration'])} · {meta['width']}x{meta['height']}")
+    if model == "auto":  # accuracy for normal videos, speed for very long ones
+        model = "small" if meta["duration"] <= 25 * 60 else "base"
     words, lang = transcribe(path, model, work / f"{path.stem}.transcript.json")
     if len(words) < 20:
         raise RuntimeError("Not enough speech found to make clips.")
@@ -575,21 +586,28 @@ def make_clips(src: str, out_dir: Path, n: int, style: str, length: str, model: 
     else:
         moments = heuristic_moments(sents, loudness_per_second(path), n, min_len, max_len)
         log(f"picked {len(moments)} moments")
-    results = []
-    for k, m in enumerate(moments, 1):
+    from concurrent.futures import ThreadPoolExecutor
+
+    def one(k_m):
+        k, m = k_m
         name = f"clip_{k:02d}.mp4"
         log(f"rendering {name}: {fmt_ts(m.start)}–{fmt_ts(m.end)} “{m.hook}”")
         dur = render_clip(path, meta, words, m, out_dir / name, style, layout)
-        results.append({"file": name, "path": str(out_dir / name), "source_start": round(m.start, 2), "source_end": round(m.end, 2),
-                        "duration": round(dur, 1), "hook": m.hook, "title": m.title, "description": m.description,
-                        "hashtags": m.hashtags, "caption": f"{m.description}\n\n{' '.join(m.hashtags)}".strip()})
+        return {"file": name, "path": str(out_dir / name), "source_start": round(m.start, 2), "source_end": round(m.end, 2),
+                "duration": round(dur, 1), "hook": m.hook, "title": m.title, "description": m.description,
+                "hashtags": m.hashtags, "caption": f"{m.description}\n\n{' '.join(m.hashtags)}".strip()}
+
+    t0 = time.time()
+    with ThreadPoolExecutor(max_workers=max(1, min(3, (os.cpu_count() or 2) // 2))) as pool:
+        results = list(pool.map(one, enumerate(moments, 1)))
+    log(f"rendered {len(results)} clips in {time.time() - t0:.0f}s")
     (out_dir / "clips.json").write_text(json.dumps(results, indent=2, ensure_ascii=False))
     log(f"done → {out_dir}")
     return results
 
 
 # ───────────────────────────── worker (website orders) ─────────────────────────────
-PLAN_CLIPS = {"starter": 5, "growth": 12, "pro": 25}
+PLAN_CLIPS = {"starter": 3, "growth": 6, "pro": 10}  # clips per video
 PLATFORM = {"tiktok": "TikTok", "reels": "Reels", "shorts": "Shorts"}
 
 
@@ -601,30 +619,59 @@ def worker(once: bool, model: str, use_ai: bool, poll: int):
     sb = create_client(url, key)
     log("worker started — watching for new orders")
     while True:
-        orders = sb.table("orders").select("*, order_videos(*)").eq("status", "new").order("created_at").limit(5).execute().data
+        try:
+            orders = sb.table("orders").select("*, order_videos(*)").eq("status", "new").order("created_at").limit(10).execute().data
+        except Exception as e:  # network blip: wait and retry instead of crashing the service
+            log("could not reach Supabase:", e)
+            time.sleep(poll)
+            continue
+        orders.sort(key=lambda o: (o["plan"] != "pro", o["created_at"]))  # Pro is first in the queue
         for o in orders:
             # claim the order (only if still new, so two workers never double-process)
             claimed = sb.table("orders").update({"status": "in_progress"}).eq("id", o["id"]).eq("status", "new").execute().data
             if not claimed:
                 continue
-            log(f"order {o['id'][:8]} · {o['plan']} · {len(o['order_videos'])} video(s)")
+            started = time.time()
+            log(f"order {o['id'][:8]} · {o['plan']} · {len(o['order_videos'])} video(s) · {o.get('caption_style')} · {o.get('clip_length')}")
             try:
                 process_order(sb, o, model, use_ai)
-                sb.table("orders").update({"status": "delivered"}).eq("id", o["id"]).execute()
-                log(f"order {o['id'][:8]} delivered")
+                sb.table("orders").update({"status": "delivered", "error": None}).eq("id", o["id"]).execute()
+                log(f"order {o['id'][:8]} delivered in {time.time() - started:.0f}s")
             except Exception as e:
                 log(f"order {o['id'][:8]} FAILED: {e}")
-                note = f"[auto-clipper] failed: {str(e)[:300]}"
-                sb.table("revisions").insert({"order_id": o["id"], "message": note}).execute()
+                sb.table("orders").update({"status": "failed", "error": friendly_error(e)}).eq("id", o["id"]).execute()
         if once:
             break
         time.sleep(poll)
 
 
+def friendly_error(e: Exception) -> str:
+    t = str(e)
+    if "Unsupported URL" in t or "Unable to download" in t or "HTTP Error 4" in t or "Private video" in t or "Sign in" in t:
+        return "we couldn't download the video from that link. It may be private or the site blocks downloads."
+    if "Not enough speech" in t or "no audio" in t.lower():
+        return "we couldn't find enough speech in the video to make clips."
+    if "No clips could be made" in t:
+        return "no usable moments were found in the video."
+    return "the video could not be processed (" + t.splitlines()[0][:140] + ")."
+
+
+def clear_old_clips(sb, order_id: str):
+    """On a remake, delete the previous clip files for this order."""
+    try:
+        files = sb.storage.from_("deliveries").list(order_id) or []
+        paths = [f"{order_id}/{f['name']}" for f in files if f.get("name")]
+        if paths:
+            sb.storage.from_("deliveries").remove(paths)
+    except Exception as e:
+        log("could not clear old clips:", e)
+
+
 def process_order(sb, o: dict, model: str, use_ai: bool):
-    total_clips = PLAN_CLIPS.get(o["plan"], 5)
+    clear_old_clips(sb, o["id"])
+    sb.table("deliveries").delete().eq("order_id", o["id"]).execute()
     vids = o["order_videos"]
-    per = [total_clips // len(vids) + (1 if i < total_clips % len(vids) else 0) for i in range(len(vids))]
+    per = [PLAN_CLIPS.get(o["plan"], 3)] * len(vids)
     platforms = [PLATFORM.get(p, p) for p in (o.get("platforms") or ["tiktok"])] or ["TikTok"]
     n_done = 0
     with tempfile.TemporaryDirectory() as td:
@@ -668,11 +715,11 @@ def main():
     c.add_argument("--layout", choices=["blur", "crop"], default="blur", help="blur = fit with blurred background, crop = fill frame")
     c.add_argument("--out", default="clips")
     for p in (c, sub.add_parser("worker", help="process new website orders automatically")):
-        p.add_argument("--model", default=os.environ.get("WHISPER_MODEL", "small"), help="Whisper model: tiny, base, small, medium, large-v3")
+        p.add_argument("--model", default=os.environ.get("WHISPER_MODEL", "auto"), help="Whisper model: auto, tiny, base, small, medium, large-v3")
         p.add_argument("--no-ai", action="store_true", help="never call Claude, even if ANTHROPIC_API_KEY is set")
     w = sub.choices["worker"]
     w.add_argument("--once", action="store_true", help="process the queue once and exit (for cron/GitHub Actions)")
-    w.add_argument("--poll", type=int, default=60, help="seconds between checks")
+    w.add_argument("--poll", type=int, default=10, help="seconds between checks")
     a = ap.parse_args()
     if a.cmd == "clip":
         make_clips(a.source, Path(a.out), a.clips, a.style, a.length, a.model, a.layout, not a.no_ai)

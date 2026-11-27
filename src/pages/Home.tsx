@@ -71,7 +71,7 @@ function Hero() {
           Short-form clipping for podcasters, coaches &amp; creators
         </div>
         <h1 className="display fade-in">One long video.<br /><span className="accent">A week of shorts.</span></h1>
-        <p className="sub fade-in">Send us your podcast, webinar or livestream. Our editors find the moments worth watching and turn them into TikToks, Reels and Shorts — hooked, captioned and cut tight, ready to post all week.</p>
+        <p className="sub fade-in">Send us your podcast, webinar or livestream. Our AI editor finds the moments worth watching and turns them into TikToks, Reels and Shorts — hooked, captioned and cut tight. Usually in under 5 minutes.</p>
         <form className="linkbox fade-in" onSubmit={go}>
           <label htmlFor="hero-link">
             <Icon.Link size={20} color="#5B5B63" />
@@ -93,7 +93,7 @@ function Hero() {
         <Pin left="calc(50% + 600px)" top={269} rot={41.8} w={44} dur={4.8} delay={-2.5}><Flag /></Pin>
         <Pin left="calc(50% + 760px)" top={458} rot={57.6} w={56} dur={6.5} delay={-5}><Cam /></Pin>
         <div className="trust">
-          {['Human editors on every clip', 'Delivered in 24–72 hours', '100% free — no card needed'].map((t) => (
+          {['Edited automatically by AI', 'Clips in under 5 minutes', '100% free — no card needed'].map((t) => (
             <span key={t}><Icon.Check size={16} />{t}</span>
           ))}
         </div>
@@ -163,8 +163,8 @@ function WeekBoard() {
 function How() {
   const steps = [
     { n: '01', icon: <Icon.Upload size={22} color="#fff" />, bg: 'var(--ink)', t: 'Send your video', d: "Upload a file or paste a link to your podcast, webinar, interview or livestream. Add notes if there's a moment you love." },
-    { n: '02', icon: <Icon.Scissors size={22} color="#fff" />, bg: 'var(--ink)', t: 'We find and edit the best bits', d: 'An editor pulls the funniest, sharpest and most debatable moments, then cuts each one with a hook, captions, zooms and sound.' },
-    { n: '03', icon: <Icon.Calendar size={22} color="#111113" />, bg: ACCENT, t: 'Post all week', d: 'Download vertical, ready-to-post clips with a title and description for each. One recording, content for every day of the week.' },
+    { n: '02', icon: <Icon.Scissors size={22} color="#fff" />, bg: 'var(--ink)', t: 'Our AI finds and edits the best bits', d: 'It transcribes every word, scores every moment for hooks, energy and payoff, then cuts the best ones — pauses and ums removed, captions burned in.' },
+    { n: '03', icon: <Icon.Calendar size={22} color="#111113" />, bg: ACCENT, t: 'Post all week', d: 'Minutes later, download vertical, ready-to-post clips with a title, description and hashtags for each. One recording, content for the whole week.' },
   ]
   return (
     <section id="how" className="wrap section stack" style={{ gap: 48 }}>
@@ -282,7 +282,7 @@ function BeforeAfter() {
             ))}
           </div>
           <ul style={{ margin: 0, padding: 0, listStyle: 'none', display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '10px 20px', fontSize: 14, color: '#DADADF' }}>
-            {['Hook pulled into the first 2 seconds', 'Pauses and filler words cut out', 'Word-by-word animated captions', 'Reframed to 9:16 with punch-in zooms'].map((t) => (
+            {['Hook pulled into the first 2 seconds', 'Pauses and filler words cut out', 'Word-by-word animated captions', 'Reframed to 9:16, every speaker in frame'].map((t) => (
               <li key={t} style={{ display: 'flex', gap: 8, alignItems: 'flex-start' }}><Icon.Check size={16} color={ACCENT} width={2.6} />{t}</li>
             ))}
           </ul>
@@ -297,8 +297,8 @@ function Features() {
     { i: <Icon.Bolt size={28} width={1.8} />, t: 'A hook in the first seconds', d: 'We open on the strongest line and add a headline, so viewers know why to keep watching.' },
     { i: <Icon.Captions size={28} width={1.8} />, t: 'Animated captions', d: "Word-by-word captions with key words highlighted. Most people watch on mute — they'll still follow." },
     { i: <Icon.Scissors size={28} width={1.8} />, t: 'Clean cuts, tight pacing', d: "Dead air, ums and tangents come out. What's left moves fast without feeling chopped." },
-    { i: <Icon.Zoom size={28} width={1.8} />, t: 'Zooms and reframing', d: 'Speaker-tracked 9:16 framing with punch-ins on the lines that land hardest.' },
-    { i: <Icon.Sound size={28} width={1.8} />, t: 'Sound effects, where they fit', d: 'Subtle whooshes, hits and music beds to add energy — never so much it gets cheesy.' },
+    { i: <Icon.Zoom size={28} width={1.8} />, t: 'Vertical reframing', d: 'Every clip is reframed to 9:16 over a soft blurred backdrop, so no speaker gets cropped out.' },
+    { i: <Icon.Sound size={28} width={1.8} />, t: 'Loudness evened out', d: 'Audio is normalised to platform loudness, so your clip never plays quieter than the one before it.' },
     { i: <Icon.Phone size={28} width={1.8} />, t: 'Ready for every platform', d: 'Exported for TikTok, Reels and Shorts with safe zones respected, plus a title and description to paste.' },
   ]
   return (
@@ -320,7 +320,7 @@ function Band() {
       <Reveal className="card-dark" style={{ borderRadius: 36, padding: 'clamp(28px, 5vw, 64px)', display: 'flex', flexWrap: 'wrap', gap: 48, alignItems: 'center' }}>
         <div className="stack" style={{ flex: '1 1 380px', minWidth: 0, gap: 22 }}>
           <h2 className="display" style={{ fontSize: 'clamp(36px, 4.4vw, 56px)' }}>Keep making the long stuff. <span className="accent">We'll handle the shorts.</span></h2>
-          <p style={{ margin: 0, fontSize: 17, lineHeight: 1.6, color: '#C8C8CE' }}>Your best ideas already live in your episodes. Clipping them yourself means hours of scrubbing timelines, typing captions and resizing for every app. Hand that part to us and spend the time on your next recording.</p>
+          <p style={{ margin: 0, fontSize: 17, lineHeight: 1.6, color: '#C8C8CE' }}>Your best ideas already live in your episodes. Clipping them yourself means hours of scrubbing timelines, typing captions and resizing for every app. Hand that part to our AI and spend the time on your next recording.</p>
           <ul style={{ margin: 0, padding: 0, listStyle: 'none', display: 'flex', flexDirection: 'column', gap: 12, fontSize: 16 }}>
             {['No more scrubbing through hours of footage', 'No more typing and timing captions', 'No more guessing what to post on Thursday'].map((t) => (
               <li key={t} style={{ display: 'flex', gap: 12, alignItems: 'center' }}>
@@ -356,7 +356,7 @@ function Pricing() {
       <Reveal className="stack" style={{ gap: 14, alignItems: 'center', textAlign: 'center' }}>
         <div className="eyebrow">Pricing</div>
         <h2 className="display h2">Every plan is free</h2>
-        <p className="lead" style={{ maxWidth: 560 }}>No card, no contract, no catch. Pick how many clips you want each month and how fast you need them.</p>
+        <p className="lead" style={{ maxWidth: 560 }}>No card, no contract, no catch. Pick how many clips you want from each video.</p>
       </Reveal>
       <div className="grid-auto" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(290px, 1fr))', alignItems: 'stretch' }}>
         {PLANS.map((p, i) => (
@@ -367,7 +367,7 @@ function Pricing() {
               <p style={{ margin: 0, fontSize: 15, color: 'var(--muted-2)' }}>{p.tagline}</p>
             </div>
             <div style={{ display: 'flex', alignItems: 'baseline', gap: 6 }}><span className="price">Free</span><span style={{ fontSize: 15, color: 'var(--muted-2)' }}>€0/month</span></div>
-            <div className="per-row"><span style={{ fontWeight: 700 }}>{p.clips} clips</span><span style={{ color: 'var(--muted-2)' }}>per month</span></div>
+            <div className="per-row"><span style={{ fontWeight: 700 }}>{p.clips} clips</span><span style={{ color: 'var(--muted-2)' }}>per video</span></div>
             <ul className="check-list" style={{ flex: 1 }}>
               {p.plus && <li style={{ fontWeight: 600 }}><Icon.Check size={18} />{p.plus}</li>}
               {p.features.map((f) => <li key={f}><Icon.Check size={18} />{f}</li>)}
@@ -376,7 +376,7 @@ function Pricing() {
           </Reveal>
         ))}
       </div>
-      <p style={{ margin: 0, textAlign: 'center', fontSize: 14, color: 'var(--muted-2)' }}>No payment details needed. Need more than 25 clips a month? Get in touch.</p>
+      <p style={{ margin: 0, textAlign: 'center', fontSize: 14, color: 'var(--muted-2)' }}>No payment details needed. Most videos are ready in under 5 minutes; very long recordings take a little longer.</p>
     </section>
   )
 }
@@ -385,7 +385,7 @@ function Testimonials() {
   const q = [
     { t: 'I record one episode a week and now I have something to post every day. I haven\'t opened an editing app in months.', r: 'Business podcast host' },
     { t: 'They found moments in my webinars I\'d forgotten I even said. The hooks are better than anything I\'d write myself.', r: 'Online fitness coach' },
-    { t: 'It costs us nothing, and the clips look like we hired an in-house editor.', r: 'Local business owner' },
+    { t: 'Free, done in minutes, and the clips look like we hired an in-house editor.', r: 'Local business owner' },
   ]
   return (
     <section className="wrap section stack" style={{ gap: 40 }}>
@@ -436,7 +436,7 @@ function FinalCta() {
     <section className="wrap" style={{ paddingBottom: 80 }}>
       <Reveal style={{ background: ACCENT, borderRadius: 36, padding: 'clamp(36px, 6vw, 80px)', display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center', gap: 24, color: 'var(--ink)', position: 'relative', overflow: 'hidden' }}>
         <h2 className="display" style={{ fontSize: 'clamp(40px, 6vw, 80px)', lineHeight: 0.95, letterSpacing: '-0.045em', maxWidth: 900 }}>Your next upload is a week of content.</h2>
-        <p style={{ margin: 0, fontSize: 18, lineHeight: 1.55, maxWidth: 520 }}>Send us one video today. Get your first clips back within days, ready to post.</p>
+        <p style={{ margin: 0, fontSize: 18, lineHeight: 1.55, maxWidth: 520 }}>Send us one video. Get your clips back in minutes, ready to post.</p>
         <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: 12 }}>
           <Link to="/order" className="btn btn-dark btn-lg">Get my first clips <Icon.Arrow size={18} /></Link>
           <a href="#pricing" className="btn btn-outline btn-lg">See plans</a>

@@ -81,7 +81,8 @@ export default function Order() {
   const nameOk = name.trim().length >= 2
   const emailOk = EMAIL_RE.test(email.trim())
 
-  const nextDisabled = (step === 1 && (readyVideos.length === 0 || uploading)) || (step === 2 && onPlatforms.length === 0) || submitting
+  const tooMany = readyVideos.length > p.videos
+  const nextDisabled = (step === 1 && (readyVideos.length === 0 || uploading)) || (step === 2 && onPlatforms.length === 0) || (step === 3 && tooMany) || submitting
 
   function addLink() {
     const u = normalizeUrl(link)
@@ -173,7 +174,7 @@ export default function Order() {
           <span style={{ display: 'inline-flex', width: 80, height: 80, borderRadius: 999, alignItems: 'center', justifyContent: 'center', background: ACCENT, animation: 'cw-pop .5s var(--ease)' }}><Icon.Check size={40} width={2.6} color="#111113" /></span>
           <h1 className="display" style={{ fontSize: 'clamp(40px, 5vw, 64px)', lineHeight: 0.98 }}>You're in. Go record the next one.</h1>
           <p style={{ margin: 0, fontSize: 18, lineHeight: 1.55, color: 'var(--muted)', maxWidth: 560 }}>
-            Order <b>#{shortId(done.id)}</b> on the free {p.name} plan is in. Your first clips land on your order page {p.speed.toLowerCase()} of receiving your video.
+            Order <b>#{shortId(done.id)}</b> is in and our AI editor has already started. Your clips land on your order page in a few minutes — it updates by itself.
           </p>
           <div className="card" style={{ width: '100%', padding: 20, display: 'flex', flexDirection: 'column', gap: 12, textAlign: 'left' }}>
             <div style={{ fontWeight: 700 }}>Your private tracking link</div>
@@ -185,9 +186,9 @@ export default function Order() {
           </div>
           <ol style={{ margin: 0, padding: 0, listStyle: 'none', width: '100%', display: 'flex', flexDirection: 'column', gap: 10, textAlign: 'left' }}>
             {[
-              ['An editor is assigned', 'They’ll watch your video and read your notes.'],
+              ['Our AI watches your video', 'It transcribes every word and finds the strongest moments.'],
               ['The best moments get cut', 'Hooks, captions, zooms and sound, in your chosen style.'],
-              ['Clips land on your order page', 'Download, request tweaks, and post across the week.'],
+              ['Clips land on your order page', 'Usually in under 5 minutes. Download, remake, post.'],
             ].map(([t, d], i) => (
               <li key={t} className="card" style={{ display: 'flex', alignItems: 'center', gap: 16, padding: '18px 20px', borderRadius: 18 }}>
                 <span style={{ display: 'inline-flex', width: 36, height: 36, flex: 'none', borderRadius: 999, alignItems: 'center', justifyContent: 'center', background: i === 0 ? 'var(--ink)' : 'var(--bg-2)', color: i === 0 ? '#fff' : 'var(--ink)', fontWeight: 700, fontSize: 14 }}>{i + 1}</span>
@@ -277,7 +278,7 @@ export default function Order() {
             <div key="s2" className="stack fade-in" style={{ gap: 32 }}>
               <div className="stack" style={{ gap: 8 }}>
                 <h1 className="display" style={{ fontSize: 'clamp(32px, 3.6vw, 44px)', lineHeight: 1.02, letterSpacing: '-0.035em' }}>How should your clips look?</h1>
-                <p className="lead" style={{ fontSize: 16 }}>Pick a starting point. Your editor fine-tunes it to your brand after the first batch.</p>
+                <p className="lead" style={{ fontSize: 16 }}>Pick a look. Don't love it? You can remake your clips in another style from your order page.</p>
               </div>
               <fieldset style={{ margin: 0, padding: 0, border: 0 }}>
                 <legend className="label" style={{ padding: 0, marginBottom: 12 }}>Where will you post?</legend>
@@ -312,7 +313,7 @@ export default function Order() {
               <fieldset style={{ margin: 0, padding: 0, border: 0 }}>
                 <legend className="label" style={{ padding: 0, marginBottom: 12 }}>Clip length</legend>
                 <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10 }}>
-                  {[['short', 'Under 30 sec'], ['mid', '30–60 sec'], ['auto', 'Let my editor decide']].map(([id, label]) => (
+                  {[['short', 'Under 30 sec'], ['mid', '30–60 sec'], ['auto', 'Let the AI decide']].map(([id, label]) => (
                     <button key={id} type="button" className="chip sq" aria-pressed={length === id} onClick={() => setLength(id)}>{label}</button>
                   ))}
                 </div>
@@ -335,7 +336,7 @@ export default function Order() {
                       <span className="radio"><span /></span>
                     </span>
                     <span style={{ display: 'flex', alignItems: 'baseline', gap: 4 }}><span style={{ fontFamily: 'var(--display)', fontWeight: 800, fontSize: 36, letterSpacing: '-0.03em', lineHeight: 1 }}>Free</span></span>
-                    <span style={{ fontSize: 14, color: 'var(--muted)' }}>{x.clips} clips/month · {x.hours}-hour delivery</span>
+                    <span style={{ fontSize: 14, color: 'var(--muted)' }}>{x.clips} clips per video · up to {x.videos} video{x.videos > 1 ? 's' : ''}</span>
                   </button>
                 ))}
               </div>
@@ -357,8 +358,9 @@ export default function Order() {
               </div>
               <div className="notice">
                 <Icon.Lock size={20} />
-                <span>Completely free — no card or payment details needed. We only use your email to send your clips.</span>
+                <span>Completely free — no card needed. Editing starts the moment you place your order.</span>
               </div>
+              {tooMany && <div className="notice err" role="alert">The {p.name} plan takes up to {p.videos} video{p.videos > 1 ? 's' : ''} per order and you added {readyVideos.length}. Pick a bigger plan or remove a video in step 1.</div>}
               {submitErr && <div className="notice err" role="alert">{submitErr}</div>}
               <button type="submit" hidden />
             </form>
@@ -384,12 +386,12 @@ export default function Order() {
             </div>
             <div style={{ display: 'flex', alignItems: 'baseline', gap: 6 }}><span key={p.id} className="fade-in" style={{ fontFamily: 'var(--display)', fontWeight: 800, fontSize: 52, letterSpacing: '-0.04em', lineHeight: 1 }}>Free</span><span style={{ color: '#B4B4BC' }}>€0/month</span></div>
             <dl style={{ margin: 0, display: 'flex', flexDirection: 'column', gap: 12, fontSize: 15 }}>
-              {[['Clips per month', p.clips], ['Videos added', readyVideos.length], ['Platforms', platformText], ['Caption style', styleText], ['Delivery', p.speed]].map(([k, v]) => (
+              {[['Clips per video', p.clips], ['Videos added', `${readyVideos.length} of ${p.videos}`], ['Platforms', platformText], ['Caption style', styleText], ['Ready in', 'Usually < 5 min']].map(([k, v]) => (
                 <div key={k as string} style={{ display: 'flex', justifyContent: 'space-between', gap: 12 }}><dt style={{ color: '#B4B4BC' }}>{k}</dt><dd style={{ margin: 0, fontWeight: 600, textAlign: 'right' }}>{v}</dd></div>
               ))}
             </dl>
             <div style={{ height: 1, background: '#2A2A30' }} />
-            <p style={{ margin: 0, fontSize: 14, lineHeight: 1.55, color: '#B4B4BC' }}>No card, no contract. Switch plans whenever you like.</p>
+            <p style={{ margin: 0, fontSize: 14, lineHeight: 1.55, color: '#B4B4BC' }}>Edited automatically by AI. No card, no contract.</p>
           </div>
           <div className="card stack" style={{ padding: 24, gap: 14 }}>
             <div style={{ fontSize: 15, fontWeight: 700 }}>Every clip includes</div>

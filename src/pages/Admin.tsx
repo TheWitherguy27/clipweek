@@ -5,7 +5,7 @@ import { LENGTH_LABEL, PLATFORM_LABEL, PLANS, STATUS_LABEL, STYLE_LABEL, planByI
 import { fmtBytes, fmtDate, shortId, trackUrl } from '../orders'
 import { backendReady, supabase } from '../supabase'
 
-const STATUSES = ['new', 'in_progress', 'delivered', 'cancelled']
+const STATUSES = ['new', 'in_progress', 'delivered', 'failed', 'cancelled']
 
 export default function Admin() {
   useTitle('Studio')

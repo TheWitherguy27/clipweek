@@ -146,7 +146,7 @@ export function ToastHost() {
 }
 
 export function Status({ s }: { s: string }) {
-  const label: Record<string, string> = { new: 'Received', awaiting_payment: 'Awaiting payment', in_progress: 'Editing', delivered: 'Delivered', cancelled: 'Cancelled' }
+  const label: Record<string, string> = { new: 'Received', awaiting_payment: 'Awaiting payment', in_progress: 'Editing now', delivered: 'Delivered', cancelled: 'Cancelled', failed: 'Needs attention' }
   return <span className={`status ${s}`}>{label[s] || s}</span>
 }
 

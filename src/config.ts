@@ -2,24 +2,24 @@ export type PlanId = 'starter' | 'growth' | 'pro'
 
 export interface Plan {
   id: PlanId; name: string; price: number; clips: number; per: string;
-  speed: string; hours: number; tagline: string; popular?: boolean; features: string[]; plus?: string
+  speed: string; videos: number; remakes: number; tagline: string; popular?: boolean; features: string[]; plus?: string
 }
 
 export const PLANS: Plan[] = [
   {
-    id: 'starter', name: 'Starter', price: 0, clips: 5, per: 'Free', speed: 'Within 72 hours', hours: 72,
+    id: 'starter', name: 'Starter', price: 0, clips: 3, per: 'Free', speed: 'Usually under 5 minutes', videos: 1, remakes: 1,
     tagline: 'Try short-form without the hassle',
-    features: ['Up to 2 source videos a month', 'Hook, animated captions & zooms', 'Clips up to 60 seconds', '1 revision round per clip', 'Delivered within 72 hours'],
+    features: ['3 clips per video', '1 video per order', 'Hook headline & animated captions', 'Pauses and filler words cut out', '1 free remake in another style'],
   },
   {
-    id: 'growth', name: 'Growth', price: 0, clips: 12, per: 'Free', speed: 'Within 48 hours', hours: 48, popular: true,
-    tagline: 'Post three times a week, every week', plus: 'Everything in Starter, plus:',
-    features: ['Up to 4 source videos a month', 'Sound effects & B-roll', 'Captions styled to your brand', 'Post copy & hashtags for each clip', '2 revision rounds · delivered in 48 hours'],
+    id: 'growth', name: 'Growth', price: 0, clips: 6, per: 'Free', speed: 'Usually under 5 minutes', videos: 3, remakes: 3, popular: true,
+    tagline: 'Post almost every day', plus: 'Everything in Starter, plus:',
+    features: ['6 clips per video', 'Up to 3 videos per order', 'Title, description & hashtags per clip', 'Choose your clip length', '3 free remakes'],
   },
   {
-    id: 'pro', name: 'Pro', price: 0, clips: 25, per: 'Free', speed: 'Within 24 hours', hours: 24,
-    tagline: 'A fresh clip almost every day', plus: 'Everything in Growth, plus:',
-    features: ['Unlimited source videos', 'Two hook versions for your top 5 clips', 'Suggested posting calendar', 'Your own dedicated editor', 'Priority delivery in 24 hours'],
+    id: 'pro', name: 'Pro', price: 0, clips: 10, per: 'Free', speed: 'Usually under 5 minutes', videos: 10, remakes: 10,
+    tagline: 'A month of content in one go', plus: 'Everything in Growth, plus:',
+    features: ['10 clips per video', 'Up to 10 videos per order', 'Best for long podcasts & livestreams', '10 free remakes', 'First in the editing queue'],
   },
 ]
 
@@ -29,13 +29,14 @@ export const planById = (id: string) => PLANS.find((p) => p.id === id) || PLANS[
 export const STATUS_LABEL: Record<string, string> = {
   new: 'Received',
   awaiting_payment: 'Awaiting payment',
-  in_progress: 'Editing',
+  in_progress: 'Editing now',
+  failed: 'Needs attention',
   delivered: 'Delivered',
   cancelled: 'Cancelled',
 }
 
 export const PLATFORM_LABEL: Record<string, string> = { tiktok: 'TikTok', reels: 'Reels', shorts: 'Shorts' }
 export const STYLE_LABEL: Record<string, string> = { bold: 'Bold pop', clean: 'Clean', karaoke: 'Karaoke' }
-export const LENGTH_LABEL: Record<string, string> = { short: 'Under 30 sec', mid: '30–60 sec', auto: 'Editor decides' }
+export const LENGTH_LABEL: Record<string, string> = { short: 'Under 30 sec', mid: '30–60 sec', auto: 'AI decides' }
 
 export const priceLabel = (n: number) => (n === 0 ? 'Free' : `€${n}`)
