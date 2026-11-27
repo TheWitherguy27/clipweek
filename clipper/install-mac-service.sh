@@ -78,8 +78,12 @@ cat > "$PLIST" <<PLISTEOF
 PLISTEOF
 
 launchctl bootout "gui/$(id -u)/$LABEL" 2>/dev/null || true
-launchctl bootstrap "gui/$(id -u)" "$PLIST"
-launchctl enable "gui/$(id -u)/$LABEL"
+for _ in $(seq 1 20); do   # wait until the old instance is fully unloaded
+  launchctl print "gui/$(id -u)/$LABEL" >/dev/null 2>&1 || break
+  sleep 0.5
+done
+launchctl enable "gui/$(id -u)/$LABEL" 2>/dev/null || true
+launchctl bootstrap "gui/$(id -u)" "$PLIST" 2>/dev/null || { sleep 2; launchctl bootstrap "gui/$(id -u)" "$PLIST"; }
 sleep 3
 if launchctl print "gui/$(id -u)/$LABEL" 2>/dev/null | grep -q "state = running"; then
   echo "✓ Clipweek auto-editor is running. Logs: $DEST/worker.log"

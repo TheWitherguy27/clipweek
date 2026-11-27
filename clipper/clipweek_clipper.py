@@ -100,15 +100,57 @@ def fmt_ts(s: float) -> str:
 
 
 # ───────────────────────────── 1. source ─────────────────────────────
+YTDLP_BASE = {"quiet": True, "no_warnings": True, "noplaylist": True, "noprogress": True, "retries": 5, "fragment_retries": 5}
+VIDEO_720 = "bv*[height<=720][ext=mp4]+ba[ext=m4a]/b[height<=720][ext=mp4]/bv*[height<=720]+ba/b"
+
+
+def is_url(src: str) -> bool:
+    return bool(re.match(r"^https?://", src))
+
+
+def fetch_audio(url: str, workdir: Path) -> Path:
+    """Fast path: grab only the audio track (≈1 MB per minute) to transcribe and pick moments."""
+    import yt_dlp
+    log("downloading audio", url)
+    opts = {**YTDLP_BASE, "outtmpl": str(workdir / "audio.%(ext)s"), "format": "ba[ext=m4a]/ba/b[height<=360]/b"}
+    with yt_dlp.YoutubeDL(opts) as ydl:
+        info = ydl.extract_info(url, download=True)
+        path = Path(ydl.prepare_filename(info))
+    if not path.exists():
+        cands = sorted(workdir.glob("audio.*"))
+        if not cands:
+            raise RuntimeError("Unable to download audio from that link.")
+        path = cands[0]
+    return path
+
+
+def fetch_section(url: str, workdir: Path, start: float, end: float, k: int) -> Path:
+    """Download only one moment of the video (720p, frame-accurate cut)."""
+    import yt_dlp
+    from yt_dlp.utils import download_range_func
+    opts = {**YTDLP_BASE, "outtmpl": str(workdir / f"section{k:02d}.%(ext)s"), "format": VIDEO_720,
+            "merge_output_format": "mp4", "download_ranges": download_range_func(None, [(start, end)]),
+            "force_keyframes_at_cuts": True}
+    with yt_dlp.YoutubeDL(opts) as ydl:
+        info = ydl.extract_info(url, download=True)
+        path = Path(ydl.prepare_filename(info))
+    if not path.exists():
+        cands = sorted(workdir.glob(f"section{k:02d}.*"))
+        if not cands:
+            raise RuntimeError("section download produced no file")
+        path = cands[0]
+    return path
+
+
 def fetch_source(src: str, workdir: Path) -> Path:
     if re.match(r"^https?://", src):
         log("downloading", src)
         import yt_dlp
         opts = {
             "outtmpl": str(workdir / "source.%(ext)s"),
-            "format": "bv*[height<=1080][ext=mp4]+ba[ext=m4a]/b[height<=1080][ext=mp4]/bv*[height<=1080]+ba/b",
+            **YTDLP_BASE,
+            "format": VIDEO_720,
             "merge_output_format": "mp4",
-            "quiet": True, "no_warnings": True, "noplaylist": True,
         }
         with yt_dlp.YoutubeDL(opts) as ydl:
             info = ydl.extract_info(src, download=True)
@@ -522,7 +564,8 @@ def build_caption_track(words: list[Word], iv: list[tuple[float, float]], total:
 
 
 # ───────────────────────────── 6. render ─────────────────────────────
-def render_clip(src: Path, meta: dict, words: list[Word], m: Moment, out: Path, style: str, layout: str):
+def render_clip(src: Path, meta: dict, words: list[Word], m: Moment, out: Path, style: str, layout: str, offset: float = 0.0):
+    """Render one clip. `offset` = where `src` starts in the original video (for downloaded sections)."""
     iv_abs = keep_intervals(words, m.start, m.end)
     s0, e0 = iv_abs[0][0], iv_abs[-1][1]
     iv = [(a - s0, b - s0) for a, b in iv_abs]
@@ -545,7 +588,7 @@ def render_clip(src: Path, meta: dict, words: list[Word], m: Moment, out: Path, 
         filt = frame + f";[1:v]format=rgba[cap];[base][cap]overlay=0:0:eof_action=repeat:shortest=0[v]"
         audio = f";[0:a]aselect='{sel}',asetpts=N/SR/TB,loudnorm=I=-14:TP=-1.5:LRA=11[a]" if meta["has_audio"] else ""
         cmd = ["ffmpeg", "-y", "-hide_banner", "-loglevel", "error",
-               "-ss", f"{s0:.3f}", "-to", f"{e0 + 0.05:.3f}", "-i", str(src),
+               "-ss", f"{max(0.0, s0 - offset):.3f}", "-to", f"{max(0.1, e0 + 0.05 - offset):.3f}", "-i", str(src),
                "-f", "concat", "-safe", "0", "-i", str(caps)]
         cmd += ["-filter_complex", filt + audio, "-map", "[v]"]
         if meta["has_audio"]:
@@ -566,7 +609,15 @@ def make_clips(src: str, out_dir: Path, n: int, style: str, length: str, model: 
     out_dir.mkdir(parents=True, exist_ok=True)
     work = workdir or out_dir / ".work"
     work.mkdir(parents=True, exist_ok=True)
-    path = fetch_source(src, work)
+    sections = False
+    if is_url(src) and not os.environ.get("CLIPWEEK_FULL_DOWNLOAD"):
+        try:
+            path, sections = fetch_audio(src, work), True
+        except Exception as e:
+            log("audio-only download failed, downloading the full video:", str(e)[:160])
+            path = fetch_source(src, work)
+    else:
+        path = fetch_source(src, work)
     meta = probe(path)
     if not meta["has_audio"]:
         raise RuntimeError("This file has no audio track — nothing to transcribe.")
@@ -588,11 +639,28 @@ def make_clips(src: str, out_dir: Path, n: int, style: str, length: str, model: 
         log(f"picked {len(moments)} moments")
     from concurrent.futures import ThreadPoolExecutor
 
+    full = {"path": None}  # fallback: full video, downloaded at most once
+
+    def source_for(k: int, m: Moment) -> tuple[Path, dict, float]:
+        if not sections:
+            return path, meta, 0.0
+        a, b = max(0.0, m.start - 1.0), m.end + 1.0
+        try:
+            sec = fetch_section(src, work, a, b, k)
+            return sec, probe(sec), a
+        except Exception as e:
+            log(f"section download failed ({str(e)[:120]}), using full video")
+            if full["path"] is None:
+                full["path"] = fetch_source(src, work)
+            fp = Path(full["path"])
+            return fp, probe(fp), 0.0
+
     def one(k_m):
         k, m = k_m
         name = f"clip_{k:02d}.mp4"
+        csrc, cmeta, off = source_for(k, m)
         log(f"rendering {name}: {fmt_ts(m.start)}–{fmt_ts(m.end)} “{m.hook}”")
-        dur = render_clip(path, meta, words, m, out_dir / name, style, layout)
+        dur = render_clip(csrc, cmeta, words, m, out_dir / name, style, layout, off)
         return {"file": name, "path": str(out_dir / name), "source_start": round(m.start, 2), "source_end": round(m.end, 2),
                 "duration": round(dur, 1), "hook": m.hook, "title": m.title, "description": m.description,
                 "hashtags": m.hashtags, "caption": f"{m.description}\n\n{' '.join(m.hashtags)}".strip()}
@@ -618,6 +686,12 @@ def worker(once: bool, model: str, use_ai: bool, poll: int):
     from supabase import create_client
     sb = create_client(url, key)
     log("worker started — watching for new orders")
+    try:  # orders left mid-edit by a restart go back into the queue
+        stuck = sb.table("orders").update({"status": "new"}).eq("status", "in_progress").execute().data
+        if stuck:
+            log(f"re-queued {len(stuck)} interrupted order(s)")
+    except Exception as e:
+        log("could not re-queue interrupted orders:", e)
     while True:
         try:
             orders = sb.table("orders").select("*, order_videos(*)").eq("status", "new").order("created_at").limit(10).execute().data
